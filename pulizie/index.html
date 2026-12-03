@@ -69,6 +69,8 @@ h2 span{font-size:13px;color:var(--muted);font-weight:600}
 .nbox b{font-size:15px}.nbox .m{color:#6B5520;margin-top:2px}
 .nbtn{border:0;background:var(--ink);color:#fff;border-radius:12px;height:42px;padding:0 16px;font:inherit;font-weight:800;flex-shrink:0}
 .kit{margin-top:8px;background:var(--amber-t);color:var(--amber);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:800;line-height:1.35}
+.paga{font-size:12px;font-weight:800;border-radius:999px;padding:5px 9px;flex-shrink:0;white-space:nowrap}
+.paga.si{background:var(--green-t);color:var(--green)}.paga.no{background:#F1F2EF;color:var(--muted)}
 .more{width:100%;margin-top:8px;border:1px dashed var(--line);background:transparent;border-radius:14px;height:44px;font:inherit;font-weight:700;color:var(--muted)}
 </style>
 </head>
@@ -100,7 +102,7 @@ const riga = (x, fatta) => {
   const sub = fatta ? GG[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MB[d.getUTCMonth()]
     : 'Libera dalle ' + ORA[x.s] + (x.arrivo ? ' · nuovi ospiti in arrivo lo stesso giorno' : '');
   return fatta
-    ? `<div class="item ${CLS[x.s]}"><span class="ok">✓</span><div style="flex:1"><div class="t">${NOMI[x.s]}</div><div class="m">${sub}</div></div></div>`
+    ? `<div class="item ${CLS[x.s]}"><span class="ok">✓</span><div style="flex:1"><div class="t">${NOMI[x.s]}</div><div class="m">${sub}</div></div>${x.pagata ? '<span class="paga si">💶 Pagata</span>' : '<span class="paga no">Da pagare</span>'}</div>`
     : `<div class="item ${CLS[x.s]}"><div class="day"><small>${GG[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><i>${MB[d.getUTCMonth()]}</i></div>
         <div style="flex:1;min-width:0"><div class="t">${NOMI[x.s]}${quando}</div><div class="m">${sub}</div>${x.kit ? `<div class="kit">🧺 Soggiorno lungo: ${D.kit || 'doppi asciugamani, caffè, 2 carta igienica'}</div>` : ''}</div></div>`;
 };
@@ -117,7 +119,8 @@ function render() {
     <div id="notif"></div>
     <section class="hero"><div class="k">Pulizie fatte a ${MESI[+mese.slice(5) - 1]}</div><div class="n">${nM.length}</div>
       <div class="s">${fatte.length ? (fatte.some(x => x.d < mese) ? nP.length + ' a ' + MESI[+prec.slice(5) - 1] : 'Il conteggio parte dalla tua prima pulizia') : daFare.length ? 'Prima pulizia: ' + GG[P(daFare[0].d).getUTCDay()] + ' ' + P(daFare[0].d).getUTCDate() + ' ' + MB[P(daFare[0].d).getUTCMonth()] : ''}</div>
-      <div class="split"><div>Via Tasso<b>${per('loft')}</b></div><div>Via Masuccio<b>${per('suite')}</b></div></div></section>
+      <div class="split"><div>Via Tasso<b>${per('loft')}</b></div><div>Via Masuccio<b>${per('suite')}</b></div></div>
+      ${fatte.length ? `<div class="split"><div>💶 Pagate<b>${fatte.filter(x => x.pagata).length}</b></div><div>Da pagare<b>${fatte.filter(x => !x.pagata).length}</b></div></div>` : ''}</section>
     <div class="seg"><button aria-pressed="${vista === 'elenco'}" onclick="setVista('elenco')">Elenco</button><button aria-pressed="${vista === 'cal'}" onclick="setVista('cal')">Calendario</button></div>
     ${vista === 'cal' ? calendario(t) : `<h2>Da fare <span>${daFare.length}</span></h2>
     <div class="list">${vis.length ? vis.map(x => riga(x, false)).join('') : '<div class="empty">Nessuna pulizia in programma</div>'}</div>
@@ -146,7 +149,7 @@ function calendario(t) {
   for (let i = 0; i < vuoti; i++) celle += '<div></div>';
   for (let g = 1; g <= giorni; g++) {
     const d = m + '-' + String(g).padStart(2, '0'), q = delMese.filter(x => x.d === d);
-    const pill = q.map(x => `<span class="pill ${CLS[x.s]}${x.d < t ? ' fatta' : ''}">${x.d < t ? '✓ ' : x.kit ? '🧺' : ''}${x.s === 'loft' ? 'Tasso' : 'Masuc.'}</span>`).join('');
+    const pill = q.map(x => `<span class="pill ${CLS[x.s]}${x.d < t ? ' fatta' : ''}">${x.d < t ? (x.pagata ? '💶' : '✓ ') : x.kit ? '🧺' : ''}${x.s === 'loft' ? 'Tasso' : 'Masuc.'}</span>`).join('');
     celle += `<button class="cella${d === t ? ' oggi' : ''}${d === calSel ? ' sel' : ''}${q.length ? '' : ' vuota'}" ${q.length ? `onclick="calSel='${d}';render()"` : 'disabled'}><b>${g}</b>${pill}</button>`;
   }
   const sel = calSel && calSel.startsWith(m) ? D.pulizie.filter(x => x.d === calSel) : [];
