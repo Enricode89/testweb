@@ -96,6 +96,8 @@ try { vista = localStorage.getItem('pul_vista') || 'elenco'; } catch (e) {}
 const addM = (m, n) => { const d = P(m + '-15'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
 function setVista(v) { vista = v; try { localStorage.setItem('pul_vista', v); } catch (e) {} render(); }
 
+// fatta = giorno passato, oppure già segnata pagata (anche se è di oggi)
+const fatta = (x, t) => x.d < t || (!!x.pagata && x.d <= t);
 const riga = (x, fatta) => {
   const d = P(x.d), t = oggi();
   const quando = x.d === t ? '<span class="tag oggi">OGGI</span>' : '';
@@ -110,7 +112,7 @@ const riga = (x, fatta) => {
 function render() {
   const t = oggi(), mese = t.slice(0, 7);
   const prec = (() => { const d = P(mese + '-15'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
-  const fatte = D.pulizie.filter(x => x.d < t).sort((a, b) => b.d.localeCompare(a.d));
+  const fatte = D.pulizie.filter(x => fatta(x, t)).sort((a, b) => b.d.localeCompare(a.d));
   const daFare = D.pulizie.filter(x => !fatte.includes(x)).sort((a, b) => a.d.localeCompare(b.d));
   const nM = fatte.filter(x => x.d.startsWith(mese)), nP = fatte.filter(x => x.d.startsWith(prec));
   const per = s => nM.filter(x => x.s === s).length;
@@ -149,17 +151,17 @@ function calendario(t) {
   for (let i = 0; i < vuoti; i++) celle += '<div></div>';
   for (let g = 1; g <= giorni; g++) {
     const d = m + '-' + String(g).padStart(2, '0'), q = delMese.filter(x => x.d === d);
-    const pill = q.map(x => `<span class="pill ${CLS[x.s]}${x.d < t ? ' fatta' : ''}">${x.d < t ? (x.pagata ? '💶' : '✓ ') : x.kit ? '🧺' : ''}${x.s === 'loft' ? 'Tasso' : 'Masuc.'}</span>`).join('');
+    const pill = q.map(x => `<span class="pill ${CLS[x.s]}${fatta(x, t) ? ' fatta' : ''}">${fatta(x, t) ? (x.pagata ? '💶' : '✓ ') : x.kit ? '🧺' : ''}${x.s === 'loft' ? 'Tasso' : 'Masuc.'}</span>`).join('');
     celle += `<button class="cella${d === t ? ' oggi' : ''}${d === calSel ? ' sel' : ''}${q.length ? '' : ' vuota'}" ${q.length ? `onclick="calSel='${d}';render()"` : 'disabled'}><b>${g}</b>${pill}</button>`;
   }
   const sel = calSel && calSel.startsWith(m) ? D.pulizie.filter(x => x.d === calSel) : [];
-  const fatteM = delMese.filter(x => x.d < t).length, daM = delMese.length - fatteM;
+  const fatteM = delMese.filter(x => fatta(x, t)).length, daM = delMese.length - fatteM;
   return `<div class="calhead"><button onclick="calM=addM('${m}',-1);calSel=null;render()" aria-label="Mese precedente">‹</button>
       <div><b>${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}</b><span>${fatteM} fatte · ${daM} da fare</span></div>
       <button onclick="calM=addM('${m}',1);calSel=null;render()" aria-label="Mese successivo">›</button></div>
     <div class="cal"><div class="dow">L</div><div class="dow">M</div><div class="dow">M</div><div class="dow">G</div><div class="dow">V</div><div class="dow">S</div><div class="dow">D</div>${celle}</div>
     ${delMese.some(x => x.kit && x.d >= t) ? '<p class="m" style="margin:8px 4px 0">🧺 = prossimi ospiti 3+ notti: doppi asciugamani, caffè, 2 carta igienica</p>' : ''}
-    <div class="list" style="margin-top:12px">${sel.length ? sel.map(x => riga(x, x.d < t)).join('') : '<div class="empty" style="font-size:14px">Tocca un giorno colorato per i dettagli</div>'}</div>`;
+    <div class="list" style="margin-top:12px">${sel.length ? sel.map(x => riga(x, fatta(x, t))).join('') : '<div class="empty" style="font-size:14px">Tocca un giorno colorato per i dettagli</div>'}</div>`;
 }
 
 async function carica() {
