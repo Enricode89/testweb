@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Antrum · Pulizie</title>
+<title>Pulizie · Michela</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#121A21">
 <link rel="icon" href="/checkin/icon-192.png">
@@ -23,6 +23,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 'Plus Jak
 header{padding:calc(18px + env(safe-area-inset-top)) 2px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 header b{font-size:13px;letter-spacing:.08em}
 header button{border:1px solid var(--line);background:#fff;border-radius:12px;height:40px;padding:0 14px;font:inherit;font-size:14px;font-weight:700;color:var(--ink)}
+.ciao{padding:2px 4px 14px}.ciao h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}.ciao p{margin:4px 0 0;font-size:15px;color:var(--muted);font-weight:600}.ciao p b{color:var(--ink)}
 .hero{background:var(--ink);color:#fff;border-radius:22px;padding:20px 20px 18px}
 .hero .k{font-size:13px;opacity:.75;font-weight:600}
 .hero .n{font-size:56px;font-weight:800;line-height:1;margin:6px 0 4px}
@@ -93,6 +94,7 @@ const qs = new URLSearchParams(location.search);
 // la chiave resta anche sul telefono: aperta dalla schermata Home o da una notifica funziona lo stesso
 let K = qs.get('k') || '';
 try { if (K) localStorage.setItem('pul_k', K); else K = localStorage.getItem('pul_k') || ''; } catch (e) {}
+const CHI = 'Michela';                                      // addetta pulizie (8/12/2026)
 const NOMI = { loft: 'Pulizia via Tasso', suite: 'Pulizia via Masuccio' };
 const CLS = { loft: 'tasso', suite: 'mas' };
 const ORA = { loft: '10:00', suite: '11:00' };          // check-out: da quest'ora la casa è libera
@@ -154,6 +156,7 @@ function render() {
   const per = s => nM.filter(x => x.s === s).length;
   const vis = tutte ? daFare : daFare.slice(0, 12);
   $app.innerHTML = `<header><b>ANTRUM · PULIZIE</b><button onclick="carica()">Aggiorna</button></header>
+    <div class="ciao"><h1>${saluto()} ${CHI} 👋</h1><p>${riassunto(daFare, t)}</p></div>
     <div id="notif"></div>
     <section class="hero"><div class="k">Pulizie fatte a ${MESI[+mese.slice(5) - 1]}</div><div class="n">${nM.length}</div>
       <div class="s">${fatte.length ? (fatte.some(x => x.d < mese) ? nP.length + ' a ' + MESI[+prec.slice(5) - 1] : 'Il conteggio parte dalla tua prima pulizia') : daFare.length ? 'Prima pulizia: ' + GG[P(daFare[0].d).getUTCDay()] + ' ' + P(daFare[0].d).getUTCDate() + ' ' + MB[P(daFare[0].d).getUTCMonth()] : ''}</div>
@@ -168,6 +171,17 @@ function render() {
     ${storico(fatte, mese)}`}`;
 }
 
+// saluto in base all'ora (Roma) e riassunto: oggi / domani / prossima pulizia
+function saluto() { const h = +new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', hour12: false }); return h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; }
+function riassunto(daFare, t) {
+  const dom = P(t); dom.setUTCDate(dom.getUTCDate() + 1); const dm = dom.toISOString().slice(0, 10);
+  const cosa = l => l.map(x => '<b>' + NOMI[x.s].replace('Pulizia ', '') + '</b>').join(' e ');
+  const og = daFare.filter(x => x.d === t), dn = daFare.filter(x => x.d === dm);
+  if (og.length) return 'Oggi c\'è da pulire ' + cosa(og) + (dn.length ? ' · domani ' + cosa(dn) : '') + '. Grazie!';
+  if (dn.length) return 'Oggi niente pulizie · domani ' + cosa(dn) + '.';
+  if (daFare.length) { const x = daFare[0], d = P(x.d); return 'Prossima pulizia: ' + cosa([x]) + ' ' + GG[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MB[d.getUTCMonth()] + '.'; }
+  return 'Nessuna pulizia in programma per ora.';
+}
 // mesi precedenti: quante pulizie per mese (tocca per vederlo nel calendario)
 function storico(fatte, mese) {
   const mesi = [...new Set(fatte.map(x => x.d.slice(0, 7)))].filter(m => m < mese).sort().reverse();
